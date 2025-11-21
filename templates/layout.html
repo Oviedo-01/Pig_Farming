@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Porcicultura IoT{% endblock %}</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.png') }}" />
+
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- CSS Principal de Sneat -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/core.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/theme-default.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/demo.css') }}" />
+
+  <!-- CSS de iconos -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/boxicons.css') }}" />
+
+  <!-- JS Helpers -->
+  <script src="{{ url_for('static', filename='vendor/js/helpers.js') }}"></script>
+  
+  {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+  <!-- Layout wrapper -->
+  <div class="layout-wrapper layout-content-navbar">
+    <div class="layout-container">
+      
+      <!-- Sidebar -->
+      <aside id="layout-menu" class="layout-menu menu-vertical bg-menu-theme">
+        <div class="app-brand demo">
+          <a href="{{ url_for('dashboard') }}" class="app-brand-link">
+            <span class="app-brand-logo demo">🐷</span>
+            <span class="app-brand-text demo menu-text fw-bolder ms-2">Porcicultura IoT</span>
+          </a>
+        </div>
+
+        <div class="menu-inner-shadow"></div>
+
+        <ul class="menu-inner py-1">
+          <!-- Dashboard -->
+          <li class="menu-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+            <a href="{{ url_for('dashboard') }}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-home-circle"></i>
+              <div>Dashboard</div>
+            </a>
+          </li>
+
+          <!-- Cerdos -->
+          <li class="menu-item {% if request.endpoint in ['cerdos', 'nuevo_cerdo', 'ver_cerdo'] %}active{% endif %}">
+            <a href="{{ url_for('cerdos') }}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-heart"></i>
+              <div>Cerdos</div>
+            </a>
+          </li>
+
+          <!-- Sensores -->
+          <li class="menu-item {% if request.endpoint == 'sensores' %}active{% endif %}">
+            <a href="{{ url_for('sensores') }}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-chip"></i>
+              <div>Sensores</div>
+            </a>
+          </li>
+
+          <!-- Monitoreo -->
+          <li class="menu-item {% if request.endpoint == 'monitoreo' %}active{% endif %}">
+            <a href="{{ url_for('monitoreo') }}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-line-chart"></i>
+              <div>Monitoreo</div>
+            </a>
+          </li>
+
+          <!-- Alertas -->
+          <li class="menu-item {% if request.endpoint == 'alertas' %}active{% endif %}">
+            <a href="{{ url_for('alertas') }}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-bell"></i>
+              <div>Alertas</div>
+              {% if alertas_count and alertas_count > 0 %}
+              <span class="badge bg-danger ms-auto">{{ alertas_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+
+          <!-- Predicciones ML -->
+          <li class="menu-item {% if request.endpoint == 'predicciones' %}active{% endif %}">
+            <a href="{{ url_for('predicciones') }}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-brain"></i>
+              <div>Predicciones ML</div>
+            </a>
+          </li>
+
+          <!-- Reportes -->
+          <li class="menu-item {% if request.endpoint == 'reportes' %}active{% endif %}">
+            <a href="{{ url_for('reportes') }}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-bar-chart-alt"></i>
+              <div>Reportes</div>
+            </a>
+          </li>
+        </ul>
+      </aside>
+      <!-- / Sidebar -->
+
+      <!-- Layout container -->
+      <div class="layout-page">
+        
+        <!-- Navbar -->
+        <nav class="layout-navbar navbar navbar-expand-xl align-items-center bg-navbar-theme" id="layout-navbar">
+          <div class="container-fluid">
+            <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
+              <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)">
+                <i class="bx bx-menu bx-sm"></i>
+              </a>
+            </div>
+
+            <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+              <div class="navbar-nav align-items-center">
+                <span class="fw-semibold">{{ usuario }}</span>
+              </div>
+
+              <ul class="navbar-nav flex-row align-items-center ms-auto">
+                <!-- Cerrar sesión -->
+                <li class="nav-item navbar-dropdown dropdown-user dropdown">
+                  <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
+                    <div class="avatar avatar-online">
+                      <span class="avatar-initial rounded-circle bg-label-primary">
+                        {{ usuario[0] if usuario else 'A' }}
+                      </span>
+                    </div>
+                  </a>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <a class="dropdown-item" href="#">
+                        <div class="d-flex">
+                          <div class="flex-grow-1">
+                            <span class="fw-semibold d-block">{{ usuario }}</span>
+                            <small class="text-muted">Administrador</small>
+                          </div>
+                        </div>
+                      </a>
+                    </li>
+                    <li>
+                      <div class="dropdown-divider"></div>
+                    </li>
+                    <li>
+                      <a class="dropdown-item" href="{{ url_for('logout') }}">
+                        <i class="bx bx-power-off me-2"></i>
+                        <span class="align-middle">Cerrar sesión</span>
+                      </a>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </nav>
+        <!-- / Navbar -->
+
+        <!-- Contenido principal -->
+        <div class="content-wrapper">
+          <div class="container-xxl flex-grow-1 container-p-y">
+            
+            <!-- Mensajes Flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'error' else 'info' }} alert-dismissible" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <!-- Contenido dinámico -->
+            {% block content %}
+            <!-- Aquí se cargará el contenido dinámico de cada página -->
+            {% endblock %}
+          </div>
+
+          <!-- Footer -->
+          <footer class="content-footer footer bg-footer-theme">
+            <div class="container-xxl d-flex flex-wrap justify-content-between py-2 flex-md-row flex-column">
+              <div class="mb-2 mb-md-0">
+                © 2025 <strong>Porcicultura IoT</strong> - Sistema de Monitoreo Inteligente
+              </div>
+              <div>
+                Desarrollado con 🐷 para optimizar la producción porcina
+              </div>
+            </div>
+          </footer>
+          <!-- / Footer -->
+
+          <div class="content-backdrop fade"></div>
+        </div>
+        <!-- / Contenido principal -->
+      </div>
+      <!-- / Layout container -->
+    </div>
+  </div>
+  <!-- / Layout wrapper -->
+
+  <!-- Overlay -->
+  <div class="layout-overlay layout-menu-toggle"></div>
+
+  <!-- JS Principales -->
+  <script src="{{ url_for('static', filename='vendor/libs/jquery/jquery.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/libs/popper/popper.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/js/bootstrap.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/libs/perfect-scrollbar/perfect-scrollbar.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/js/menu.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

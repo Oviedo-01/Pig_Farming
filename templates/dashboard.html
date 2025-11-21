@@ -1,0 +1,273 @@
+{% extends "layout.html" %}
+
+{% block title %}Dashboard - Porcicultura IoT{% endblock %}
+
+{% block content %}
+<!-- Título de página -->
+<h4 class="fw-bold py-3 mb-4">
+  <span class="text-muted fw-light">Panel /</span> Dashboard Principal
+</h4>
+
+<!-- Tarjetas de estadísticas -->
+<div class="row">
+  
+  <!-- Total Sensores -->
+  <div class="col-lg-3 col-md-6 col-12 mb-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div class="card-info">
+            <p class="card-text">Total Sensores</p>
+            <div class="d-flex align-items-end">
+              <h2 class="mb-0 me-2">{{ stats.total_sensores }}</h2>
+            </div>
+            <small class="text-success">{{ stats.sensores_activos }} activos</small>
+          </div>
+          <div class="card-icon">
+            <span class="badge bg-label-primary rounded p-2">
+              <i class="bx bx-chip bx-sm"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Cerdos -->
+  <div class="col-lg-3 col-md-6 col-12 mb-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div class="card-info">
+            <p class="card-text">Total Cerdos</p>
+            <div class="d-flex align-items-end">
+              <h2 class="mb-0 me-2">{{ cerdos|length }}</h2>
+            </div>
+            <small class="text-muted">Registrados</small>
+          </div>
+          <div class="card-icon">
+            <span class="badge bg-label-success rounded p-2">
+              <i class="bx bx-heart bx-sm"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Registros -->
+  <div class="col-lg-3 col-md-6 col-12 mb-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div class="card-info">
+            <p class="card-text">Registros</p>
+            <div class="d-flex align-items-end">
+              <h2 class="mb-0 me-2">{{ stats.total_registros }}</h2>
+            </div>
+            <small class="text-muted">Datos recolectados</small>
+          </div>
+          <div class="card-icon">
+            <span class="badge bg-label-info rounded p-2">
+              <i class="bx bx-data bx-sm"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alertas -->
+  <div class="col-lg-3 col-md-6 col-12 mb-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div class="card-info">
+            <p class="card-text">Alertas</p>
+            <div class="d-flex align-items-end">
+              <h2 class="mb-0 me-2">{{ alertas|length }}</h2>
+            </div>
+            <small class="text-danger">Sin leer</small>
+          </div>
+          <div class="card-icon">
+            <span class="badge bg-label-danger rounded p-2">
+              <i class="bx bx-bell bx-sm"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Segunda fila -->
+<div class="row">
+  
+  <!-- Últimos Cerdos Registrados -->
+  <div class="col-md-6 col-lg-6 mb-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">
+        <h5 class="card-title mb-0">Cerdos Registrados</h5>
+        <a href="{{ url_for('cerdos') }}" class="btn btn-sm btn-primary">Ver todos</a>
+      </div>
+      <div class="card-body">
+        {% if cerdos %}
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Peso (kg)</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for cerdo in cerdos[:5] %}
+                <tr>
+                  <td><strong>{{ cerdo.id_cerdo }}</strong></td>
+                  <td>{{ cerdo.peso_actual }}</td>
+                  <td>
+                    {% if cerdo.estado_salud == 'Saludable' %}
+                      <span class="badge bg-success">{{ cerdo.estado_salud }}</span>
+                    {% elif cerdo.estado_salud == 'Enfermo' %}
+                      <span class="badge bg-danger">{{ cerdo.estado_salud }}</span>
+                    {% else %}
+                      <span class="badge bg-warning">{{ cerdo.estado_salud }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4">
+            <i class="bx bx-error-circle bx-lg text-muted"></i>
+            <p class="text-muted mt-2">No hay cerdos registrados</p>
+            <a href="{{ url_for('nuevo_cerdo') }}" class="btn btn-primary btn-sm">Registrar Cerdo</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Últimas Alertas -->
+  <div class="col-md-6 col-lg-6 mb-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">
+        <h5 class="card-title mb-0">Alertas Recientes</h5>
+        <a href="{{ url_for('alertas') }}" class="btn btn-sm btn-danger">Ver todas</a>
+      </div>
+      <div class="card-body">
+        {% if alertas %}
+          <ul class="list-group list-group-flush">
+            {% for alerta in alertas[:5] %}
+            <li class="list-group-item px-0">
+              <div class="d-flex align-items-start">
+                <div class="me-3">
+                  <i class="bx bx-error-circle text-danger"></i>
+                </div>
+                <div class="flex-grow-1">
+                  <h6 class="mb-1">{{ alerta.tipo|replace('_', ' ')|title }}</h6>
+                  <small class="text-muted">{{ alerta.descripcion }}</small>
+                </div>
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="text-center py-4">
+            <i class="bx bx-check-circle bx-lg text-success"></i>
+            <p class="text-muted mt-2">No hay alertas pendientes</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tercera fila -->
+<div class="row">
+  
+  <!-- Últimos Registros de Sensores -->
+  <div class="col-12 mb-4">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h5 class="card-title mb-0">Últimos Registros de Sensores</h5>
+        <a href="{{ url_for('monitoreo') }}" class="btn btn-sm btn-info">Monitoreo en Vivo</a>
+      </div>
+      <div class="card-body">
+        {% if registros %}
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Sensor</th>
+                  <th>Tipo</th>
+                  <th>Valor</th>
+                  <th>Ubicación</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for registro in registros %}
+                <tr>
+                  <td><code>{{ registro.id_sensor }}</code></td>
+                  <td>
+                    {% if registro.tipo == 'temperatura' %}
+                      <i class="bx bx-sun text-warning"></i> Temperatura
+                    {% elif registro.tipo == 'humedad' %}
+                      <i class="bx bx-droplet text-info"></i> Humedad
+                    {% elif registro.tipo == 'peso' %}
+                      <i class="bx bx-balance text-primary"></i> Peso
+                    {% else %}
+                      <i class="bx bx-chip"></i> {{ registro.tipo }}
+                    {% endif %}
+                  </td>
+                  <td><strong>{{ registro.valor }}</strong></td>
+                  <td>{{ registro.ubicacion }}</td>
+                  <td>
+                    <small class="text-muted">{{ registro.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</small>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4">
+            <i class="bx bx-data bx-lg text-muted"></i>
+            <p class="text-muted mt-2">No hay registros disponibles</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Acciones Rápidas -->
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Acciones Rápidas</h5>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('nuevo_cerdo') }}" class="btn btn-primary">
+            <i class="bx bx-plus me-1"></i> Registrar Cerdo
+          </a>
+          <a href="{{ url_for('monitoreo') }}" class="btn btn-info">
+            <i class="bx bx-line-chart me-1"></i> Monitorear Sistema
+          </a>
+          <a href="{{ url_for('predicciones') }}" class="btn btn-success">
+            <i class="bx bx-brain me-1"></i> Ver Predicciones
+          </a>
+          <a href="{{ url_for('reportes') }}" class="btn btn-warning">
+            <i class="bx bx-bar-chart-alt me-1"></i> Generar Reporte
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

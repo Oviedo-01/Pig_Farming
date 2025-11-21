@@ -1,0 +1,480 @@
+{% extends "layout.html" %}
+
+{% block title %}Monitoreo en Tiempo Real - Porcicultura IoT{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Título -->
+<div class="d-flex justify-content-between align-items-center py-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Monitoreo en Tiempo Real</h4>
+    <p class="text-muted mb-0">Visualiza los datos de los sensores en tiempo real</p>
+  </div>
+  <div>
+    <button class="btn btn-primary" onclick="ejecutarMonitoreo()" id="btnMonitorear">
+      <i class="bx bx-play-circle me-1"></i> Iniciar Monitoreo
+    </button>
+    <button class="btn btn-danger" onclick="detenerMonitoreo()" id="btnDetener" style="display: none;">
+      <i class="bx bx-stop-circle me-1"></i> Detener
+    </button>
+  </div>
+</div>
+
+<!-- Estado del monitoreo -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="alert alert-info" role="alert" id="estadoMonitoreo">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <i class="bx bx-info-circle me-2"></i>
+          <strong>Estado:</strong> <span id="estadoTexto">Sistema listo. Click en "Iniciar Monitoreo" para comenzar.</span>
+        </div>
+        <div>
+          <span class="badge bg-label-primary" id="corralActual" style="display: none;">Monitoreando: --</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Estadísticas en vivo -->
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-data bx-lg text-primary mb-2"></i>
+        <h3 class="mb-0" id="totalDatos">0</h3>
+        <small class="text-muted">Datos Capturados</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-error-circle bx-lg text-warning mb-2"></i>
+        <h3 class="mb-0" id="totalAnomalias">0</h3>
+        <small class="text-muted">Anomalías (Actuales)</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-bell bx-lg text-danger mb-2"></i>
+        <h3 class="mb-0" id="totalAlertas">0</h3>
+        <small class="text-muted">Total Alertas</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-time bx-lg text-success mb-2"></i>
+        <h3 class="mb-0" id="ultimaActualizacion">--:--</h3>
+        <small class="text-muted">Última Actualización</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gráficos de promedios -->
+<div class="row mb-4">
+  <!-- Gráfico de Temperatura Promedio -->
+  <div class="col-md-6 mb-4">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h5 class="mb-0">🌡️ Temperatura Promedio</h5>
+        <span class="badge bg-label-warning" id="tempActual">-- °C</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartTemperatura" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráfico de Humedad Promedio -->
+  <div class="col-md-6 mb-4">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h5 class="mb-0">💧 Humedad Promedio</h5>
+        <span class="badge bg-label-info" id="humActual">-- %</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartHumedad" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Estado por Corral -->
+<div class="row mb-4">
+  <div class="col-12">
+    <h5 class="mb-3">📊 Estado por Corral</h5>
+  </div>
+  
+  <!-- Corral A -->
+  <div class="col-md-4 mb-3">
+    <div class="card border-primary">
+      <div class="card-header bg-label-primary">
+        <h5 class="mb-0">Corral A</h5>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">🌡️ Temperatura:</span>
+          <strong id="tempCorralA">-- °C</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">💧 Humedad:</span>
+          <strong id="humCorralA">-- %</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">🚶 Movimiento:</span>
+          <span id="movCorralA" class="badge bg-secondary">Sin datos</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corral B -->
+  <div class="col-md-4 mb-3">
+    <div class="card border-success">
+      <div class="card-header bg-label-success">
+        <h5 class="mb-0">Corral B</h5>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">🌡️ Temperatura:</span>
+          <strong id="tempCorralB">-- °C</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">💧 Humedad:</span>
+          <strong id="humCorralB">-- %</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">🚶 Movimiento:</span>
+          <span id="movCorralB" class="badge bg-secondary">Sin datos</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corral C -->
+  <div class="col-md-4 mb-3">
+    <div class="card border-warning">
+      <div class="card-header bg-label-warning">
+        <h5 class="mb-0">Corral C</h5>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">🌡️ Temperatura:</span>
+          <strong id="tempCorralC">-- °C</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">💧 Humedad:</span>
+          <strong id="humCorralC">-- %</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">🚶 Movimiento:</span>
+          <span id="movCorralC" class="badge bg-secondary">Sin datos</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla de últimas lecturas -->
+<div class="card">
+  <div class="card-header">
+    <h5 class="mb-0">📊 Últimas Lecturas por Sensor</h5>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover" id="tableLecturas">
+        <thead>
+          <tr>
+            <th>Sensor</th>
+            <th>Tipo</th>
+            <th>Valor</th>
+            <th>Ubicación</th>
+            <th>Hora</th>
+          </tr>
+        </thead>
+        <tbody id="bodyLecturas">
+          <tr>
+            <td colspan="5" class="text-center text-muted">
+              <i class="bx bx-info-circle me-1"></i>
+              Inicia el monitoreo para ver datos
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let intervaloMonitoreo = null;
+  let chartTemp, chartHum;
+  let datosTemp = [], datosHum = [];
+  let labelsTime = [];
+  let totalAlertasAcumuladas = 0;
+
+  // Inicializar gráficos
+  document.addEventListener('DOMContentLoaded', function() {
+    inicializarGraficos();
+  });
+
+  function inicializarGraficos() {
+    // Gráfico de Temperatura
+    const ctxTemp = document.getElementById('chartTemperatura').getContext('2d');
+    chartTemp = new Chart(ctxTemp, {
+      type: 'line',
+      data: {
+        labels: labelsTime,
+        datasets: [{
+          label: 'Temperatura Promedio (°C)',
+          data: datosTemp,
+          borderColor: 'rgb(255, 159, 64)',
+          backgroundColor: 'rgba(255, 159, 64, 0.1)',
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: false,
+            min: 15,
+            max: 35
+          }
+        }
+      }
+    });
+
+    // Gráfico de Humedad
+    const ctxHum = document.getElementById('chartHumedad').getContext('2d');
+    chartHum = new Chart(ctxHum, {
+      type: 'line',
+      data: {
+        labels: labelsTime,
+        datasets: [{
+          label: 'Humedad Promedio (%)',
+          data: datosHum,
+          borderColor: 'rgb(54, 162, 235)',
+          backgroundColor: 'rgba(54, 162, 235, 0.1)',
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: false,
+            min: 50,
+            max: 90
+          }
+        }
+      }
+    });
+  }
+
+  function ejecutarMonitoreo() {
+    document.getElementById('btnMonitorear').style.display = 'none';
+    document.getElementById('btnDetener').style.display = 'inline-block';
+    document.getElementById('estadoTexto').textContent = 'Monitoreando sensores en tiempo real...';
+    document.getElementById('estadoMonitoreo').className = 'alert alert-success';
+
+    // Resetear contador
+    totalAlertasAcumuladas = 0;
+
+    // Ejecutar inmediatamente
+    obtenerDatos();
+
+    // Repetir cada 5 segundos
+    intervaloMonitoreo = setInterval(obtenerDatos, 5000);
+  }
+
+  function detenerMonitoreo() {
+    clearInterval(intervaloMonitoreo);
+    document.getElementById('btnMonitorear').style.display = 'inline-block';
+    document.getElementById('btnDetener').style.display = 'none';
+    document.getElementById('estadoTexto').textContent = 'Monitoreo detenido.';
+    document.getElementById('estadoMonitoreo').className = 'alert alert-warning';
+  }
+
+  function obtenerDatos() {
+    fetch('/api/monitoreo/ejecutar')
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          actualizarDashboard(data);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        document.getElementById('estadoTexto').textContent = 'Error al obtener datos.';
+        document.getElementById('estadoMonitoreo').className = 'alert alert-danger';
+      });
+  }
+
+  function actualizarDashboard(data) {
+    // Actualizar estadísticas
+    document.getElementById('totalDatos').textContent = data.datos.length;
+    document.getElementById('totalAnomalias').textContent = data.total_anomalias;
+    
+    // Acumular alertas
+    totalAlertasAcumuladas += data.total_alertas;
+    document.getElementById('totalAlertas').textContent = totalAlertasAcumuladas;
+    
+    const now = new Date();
+    document.getElementById('ultimaActualizacion').textContent = 
+      now.toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+
+    // Mostrar corrales monitoreados
+    const corrales = [...new Set(data.datos.map(d => d.ubicacion))];
+    document.getElementById('corralActual').style.display = 'inline-block';
+    document.getElementById('corralActual').textContent = `Monitoreando: ${corrales.join(', ')}`;
+
+    // Agregar label de tiempo
+    const timeLabel = now.toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    labelsTime.push(timeLabel);
+    if (labelsTime.length > 10) labelsTime.shift();
+
+    // Agrupar datos por corral y tipo
+    let datosCorral = {
+      'Corral A': {},
+      'Corral B': {},
+      'Corral C': {}
+    };
+
+    // Procesar datos por corral
+    data.datos.forEach(dato => {
+      if (datosCorral[dato.ubicacion]) {
+        if (dato.tipo === 'temperatura') {
+          datosCorral[dato.ubicacion].temperatura = dato.valor;
+        } else if (dato.tipo === 'humedad') {
+          datosCorral[dato.ubicacion].humedad = dato.valor;
+        } else if (dato.tipo === 'movimiento') {
+          datosCorral[dato.ubicacion].movimiento = dato.valor;
+        }
+      }
+    });
+
+    // Actualizar tarjetas de corrales
+    actualizarCorral('A', datosCorral['Corral A']);
+    actualizarCorral('B', datosCorral['Corral B']);
+    actualizarCorral('C', datosCorral['Corral C']);
+
+    // Calcular promedios para gráficos
+    let tempSum = 0, tempCount = 0;
+    let humSum = 0, humCount = 0;
+
+    data.datos.forEach(dato => {
+      if (dato.tipo === 'temperatura') {
+        tempSum += dato.valor;
+        tempCount++;
+      } else if (dato.tipo === 'humedad') {
+        humSum += dato.valor;
+        humCount++;
+      }
+    });
+
+    // Actualizar gráficos
+    if (tempCount > 0) {
+      const tempProm = tempSum / tempCount;
+      datosTemp.push(tempProm);
+      if (datosTemp.length > 10) datosTemp.shift();
+      document.getElementById('tempActual').textContent = tempProm.toFixed(1) + ' °C';
+    }
+
+    if (humCount > 0) {
+      const humProm = humSum / humCount;
+      datosHum.push(humProm);
+      if (datosHum.length > 10) datosHum.shift();
+      document.getElementById('humActual').textContent = humProm.toFixed(1) + ' %';
+    }
+
+    chartTemp.update();
+    chartHum.update();
+
+    // Actualizar tabla
+    actualizarTabla(data.datos);
+  }
+
+  function actualizarCorral(corral, datos) {
+    // Temperatura
+    if (datos.temperatura !== undefined) {
+      const elem = document.getElementById(`tempCorral${corral}`);
+      elem.textContent = datos.temperatura.toFixed(1) + ' °C';
+      
+      // Color según rango
+      if (datos.temperatura > 28) {
+        elem.className = 'text-danger fw-bold';
+      } else if (datos.temperatura < 20) {
+        elem.className = 'text-info fw-bold';
+      } else {
+        elem.className = 'text-success fw-bold';
+      }
+    }
+
+    // Humedad
+    if (datos.humedad !== undefined) {
+      const elem = document.getElementById(`humCorral${corral}`);
+      elem.textContent = datos.humedad.toFixed(1) + ' %';
+      
+      // Color según rango
+      if (datos.humedad > 80) {
+        elem.className = 'text-warning fw-bold';
+      } else {
+        elem.className = 'text-success fw-bold';
+      }
+    }
+
+    // Movimiento
+    if (datos.movimiento !== undefined) {
+      const elem = document.getElementById(`movCorral${corral}`);
+      if (datos.movimiento === 1) {
+        elem.textContent = 'Detectado';
+        elem.className = 'badge bg-success';
+      } else {
+        elem.textContent = 'Sin movimiento';
+        elem.className = 'badge bg-secondary';
+      }
+    }
+  }
+
+  function actualizarTabla(datos) {
+    const tbody = document.getElementById('bodyLecturas');
+    tbody.innerHTML = '';
+
+    datos.slice(0, 10).forEach(dato => {
+      const row = `
+        <tr>
+          <td><code>${dato.id_sensor}</code></td>
+          <td><span class="badge bg-label-primary">${dato.tipo}</span></td>
+          <td><strong>${dato.valor}</strong></td>
+          <td>${dato.ubicacion}</td>
+          <td><small class="text-muted">${dato.timestamp}</small></td>
+        </tr>
+      `;
+      tbody.innerHTML += row;
+    });
+  }
+</script>
+{% endblock %}

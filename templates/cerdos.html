@@ -1,0 +1,166 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestión de Cerdos - Porcicultura IoT{% endblock %}
+
+{% block content %}
+<!-- Título de página -->
+<div class="d-flex justify-content-between align-items-center py-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Gestión de Cerdos</h4>
+    <p class="text-muted mb-0">Administra todos los cerdos del sistema</p>
+  </div>
+  <div>
+    <a href="{{ url_for('nuevo_cerdo') }}" class="btn btn-primary">
+      <i class="bx bx-plus me-1"></i> Registrar Cerdo
+    </a>
+  </div>
+</div>
+
+<!-- Estadísticas rápidas -->
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-heart bx-lg text-primary mb-2"></i>
+        <h3 class="mb-0">{{ cerdos|length }}</h3>
+        <small class="text-muted">Total Cerdos</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-check-circle bx-lg text-success mb-2"></i>
+        <h3 class="mb-0">{{ cerdos|selectattr('estado_salud', 'equalto', 'Saludable')|list|length }}</h3>
+        <small class="text-muted">Saludables</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-error-circle bx-lg text-danger mb-2"></i>
+        <h3 class="mb-0">{{ cerdos|selectattr('estado_salud', 'equalto', 'Enfermo')|list|length }}</h3>
+        <small class="text-muted">Enfermos</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-first-aid bx-lg text-warning mb-2"></i>
+        <h3 class="mb-0">{{ cerdos|selectattr('estado_salud', 'equalto', 'En tratamiento')|list|length }}</h3>
+        <small class="text-muted">En Tratamiento</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla de cerdos -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Lista de Cerdos</h5>
+    <div class="input-group" style="width: 300px;">
+      <span class="input-group-text"><i class="bx bx-search"></i></span>
+      <input type="text" class="form-control" id="searchInput" placeholder="Buscar cerdo..." onkeyup="filterTable()">
+    </div>
+  </div>
+  <div class="card-body">
+    {% if cerdos %}
+      <div class="table-responsive">
+        <table class="table table-hover" id="cerdosTable">
+          <thead>
+            <tr>
+              <th>ID Cerdo</th>
+              <th>Peso Actual (kg)</th>
+              <th>Estado de Salud</th>
+              <th>Fecha Registro</th>
+              <th>Última Actualización</th>
+              <th class="text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cerdo in cerdos %}
+            <tr>
+              <td><strong>{{ cerdo.id_cerdo }}</strong></td>
+              <td>
+                <span class="badge bg-label-primary">{{ cerdo.peso_actual }} kg</span>
+              </td>
+              <td>
+                {% if cerdo.estado_salud == 'Saludable' %}
+                  <span class="badge bg-success">
+                    <i class="bx bx-check"></i> {{ cerdo.estado_salud }}
+                  </span>
+                {% elif cerdo.estado_salud == 'Enfermo' %}
+                  <span class="badge bg-danger">
+                    <i class="bx bx-x"></i> {{ cerdo.estado_salud }}
+                  </span>
+                {% elif cerdo.estado_salud == 'En tratamiento' %}
+                  <span class="badge bg-warning">
+                    <i class="bx bx-first-aid"></i> {{ cerdo.estado_salud }}
+                  </span>
+                {% elif cerdo.estado_salud == 'Crítico' %}
+                  <span class="badge bg-danger">
+                    <i class="bx bx-error"></i> {{ cerdo.estado_salud }}
+                  </span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ cerdo.estado_salud }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <small class="text-muted">
+                  {{ cerdo.fecha_registro.strftime('%d/%m/%Y') if cerdo.fecha_registro else 'N/A' }}
+                </small>
+              </td>
+              <td>
+                <small class="text-muted">
+                  {{ cerdo.ultima_actualizacion.strftime('%d/%m/%Y %H:%M') if cerdo.ultima_actualizacion else 'N/A' }}
+                </small>
+              </td>
+              <td class="text-center">
+                <a href="{{ url_for('ver_cerdo', id_cerdo=cerdo.id_cerdo) }}" class="btn btn-sm btn-info" title="Ver detalles">
+                  <i class="bx bx-show"></i>
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center py-5">
+        <i class="bx bx-error-circle bx-lg text-muted mb-3" style="font-size: 64px;"></i>
+        <h5 class="text-muted">No hay cerdos registrados</h5>
+        <p class="text-muted">Comienza registrando tu primer cerdo en el sistema</p>
+        <a href="{{ url_for('nuevo_cerdo') }}" class="btn btn-primary mt-3">
+          <i class="bx bx-plus me-1"></i> Registrar Primer Cerdo
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function filterTable() {
+    const input = document.getElementById('searchInput');
+    const filter = input.value.toUpperCase();
+    const table = document.getElementById('cerdosTable');
+    const tr = table.getElementsByTagName('tr');
+
+    for (let i = 1; i < tr.length; i++) {
+      const td = tr[i].getElementsByTagName('td')[0];
+      if (td) {
+        const txtValue = td.textContent || td.innerText;
+        if (txtValue.toUpperCase().indexOf(filter) > -1) {
+          tr[i].style.display = '';
+        } else {
+          tr[i].style.display = 'none';
+        }
+      }
+    }
+  }
+</script>
+{% endblock %}

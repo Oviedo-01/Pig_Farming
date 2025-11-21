@@ -1,0 +1,231 @@
+{% extends "layout.html" %}
+
+{% block title %}Sensores IoT - Porcicultura IoT{% endblock %}
+
+{% block content %}
+<!-- Título -->
+<div class="py-3 mb-4">
+  <h4 class="fw-bold mb-0">Sensores IoT</h4>
+  <p class="text-muted mb-0">Monitorea el estado de todos los sensores del sistema</p>
+</div>
+
+<!-- Estadísticas de sensores -->
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-chip bx-lg text-primary mb-2"></i>
+        <h3 class="mb-0">{{ sensores|length }}</h3>
+        <small class="text-muted">Total Sensores</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-check-circle bx-lg text-success mb-2"></i>
+        <h3 class="mb-0">{{ sensores|selectattr('activo', 'equalto', True)|list|length }}</h3>
+        <small class="text-muted">Activos</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-x-circle bx-lg text-danger mb-2"></i>
+        <h3 class="mb-0">{{ sensores|selectattr('activo', 'equalto', False)|list|length }}</h3>
+        <small class="text-muted">Inactivos</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body text-center">
+        <i class="bx bx-category bx-lg text-info mb-2"></i>
+        <h3 class="mb-0">{{ sensores|map(attribute='tipo')|unique|list|length }}</h3>
+        <small class="text-muted">Tipos</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtro por tipo -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Filtrar por tipo:</h5>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-primary active" onclick="filterByType('all')">
+          Todos
+        </button>
+        <button type="button" class="btn btn-outline-primary" onclick="filterByType('temperatura')">
+          🌡️ Temperatura
+        </button>
+        <button type="button" class="btn btn-outline-primary" onclick="filterByType('humedad')">
+          💧 Humedad
+        </button>
+        <button type="button" class="btn btn-outline-primary" onclick="filterByType('peso')">
+          ⚖️ Peso
+        </button>
+        <button type="button" class="btn btn-outline-primary" onclick="filterByType('movimiento')">
+          🚶 Movimiento
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lista de sensores por ubicación -->
+{% set ubicaciones = sensores|map(attribute='ubicacion')|unique|list %}
+
+{% for ubicacion in ubicaciones %}
+<div class="card mb-4">
+  <div class="card-header">
+    <h5 class="mb-0">
+      <i class="bx bx-map me-2"></i>{{ ubicacion }}
+    </h5>
+  </div>
+  <div class="card-body">
+    <div class="row">
+      {% for sensor in sensores %}
+        {% if sensor.ubicacion == ubicacion %}
+        <div class="col-md-6 col-lg-4 mb-3 sensor-card" data-type="{{ sensor.tipo }}">
+          <div class="card border {% if sensor.activo %}border-success{% else %}border-danger{% endif %}">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                  <h6 class="mb-1">{{ sensor.id_sensor }}</h6>
+                  <span class="badge {% if sensor.activo %}bg-success{% else %}bg-danger{% endif %}">
+                    {% if sensor.activo %}
+                      <i class="bx bx-check"></i> Activo
+                    {% else %}
+                      <i class="bx bx-x"></i> Inactivo
+                    {% endif %}
+                  </span>
+                </div>
+                <div>
+                  {% if sensor.tipo == 'temperatura' %}
+                    <i class="bx bx-sun bx-lg text-warning"></i>
+                  {% elif sensor.tipo == 'humedad' %}
+                    <i class="bx bx-droplet bx-lg text-info"></i>
+                  {% elif sensor.tipo == 'peso' %}
+                    <i class="bx bx-dumbbell bx-lg text-primary"></i>
+                  {% elif sensor.tipo == 'movimiento' %}
+                    <i class="bx bx-walk bx-lg text-secondary"></i>
+                  {% else %}
+                    <i class="bx bx-chip bx-lg"></i>
+                  {% endif %}
+                </div>
+              </div>
+              
+              <div class="mb-2">
+                <small class="text-muted">Tipo:</small>
+                <p class="mb-0 fw-bold text-capitalize">{{ sensor.tipo }}</p>
+              </div>
+              
+              <div class="mb-2">
+                <small class="text-muted">Ubicación:</small>
+                <p class="mb-0">{{ sensor.ubicacion }}</p>
+              </div>
+
+              <hr class="my-2">
+
+              <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">Última lectura:</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="leerSensor('{{ sensor.id_sensor }}')">
+                  <i class="bx bx-refresh"></i> Leer
+                </button>
+              </div>
+              
+              <div id="lectura-{{ sensor.id_sensor }}" class="mt-2" style="display: none;">
+                <div class="alert alert-info mb-0 py-2">
+                  <small id="valor-{{ sensor.id_sensor }}"></small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Información -->
+<div class="card">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <h6><i class="bx bx-info-circle me-1"></i> Tipos de Sensores</h6>
+        <ul class="mb-0">
+          <li><strong>Temperatura:</strong> Monitorea la temperatura ambiente del corral (°C)</li>
+          <li><strong>Humedad:</strong> Mide la humedad relativa del ambiente (%)</li>
+          <li><strong>Peso:</strong> Registra el peso de los cerdos (kg)</li>
+          <li><strong>Movimiento:</strong> Detecta actividad de los animales</li>
+        </ul>
+      </div>
+      <div class="col-md-6">
+        <h6><i class="bx bx-cog me-1"></i> Estado de los Sensores</h6>
+        <ul class="mb-0">
+          <li><strong class="text-success">Activo:</strong> El sensor está funcionando correctamente</li>
+          <li><strong class="text-danger">Inactivo:</strong> El sensor está deshabilitado o presenta fallas</li>
+          <li>Los datos se recolectan automáticamente cada pocos minutos</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Filtrar sensores por tipo
+  function filterByType(type) {
+    const cards = document.querySelectorAll('.sensor-card');
+    const buttons = document.querySelectorAll('.btn-group button');
+    
+    // Actualizar botones activos
+    buttons.forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    // Mostrar/ocultar cards
+    cards.forEach(card => {
+      if (type === 'all' || card.dataset.type === type) {
+        card.style.display = 'block';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  // Leer sensor individual
+  function leerSensor(idSensor) {
+    const lecturaDiv = document.getElementById('lectura-' + idSensor);
+    const valorSpan = document.getElementById('valor-' + idSensor);
+    
+    // Simular lectura (en producción haría petición al API)
+    lecturaDiv.style.display = 'block';
+    valorSpan.innerHTML = '<i class="bx bx-loader bx-spin"></i> Leyendo sensor...';
+    
+    setTimeout(() => {
+      // Simulación de valor aleatorio según tipo
+      let valor = 'N/A';
+      const tipo = document.querySelector(`#lectura-${idSensor}`).closest('.sensor-card').dataset.type;
+      
+      if (tipo === 'temperatura') {
+        valor = (Math.random() * (30 - 18) + 18).toFixed(2) + ' °C';
+      } else if (tipo === 'humedad') {
+        valor = (Math.random() * (85 - 60) + 60).toFixed(2) + ' %';
+      } else if (tipo === 'peso') {
+        valor = (Math.random() * (120 - 50) + 50).toFixed(2) + ' kg';
+      } else if (tipo === 'movimiento') {
+        valor = Math.random() > 0.5 ? 'Detectado' : 'No detectado';
+      }
+      
+      valorSpan.innerHTML = '<strong>Valor:</strong> ' + valor;
+    }, 1000);
+  }
+</script>
+{% endblock %}

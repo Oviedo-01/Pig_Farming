@@ -1,0 +1,332 @@
+{% extends "layout.html" %}
+
+{% block title %}Cerdo {{ cerdo.id_cerdo }} - Porcicultura IoT{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Evitar que las columnas se compriman demasiado */
+  .card-body h4, .card-body h5 {
+    word-break: break-word;
+  }
+  
+  /* Asegurar que los números no se dividan */
+  .card-body strong, .badge {
+    white-space: nowrap;
+  }
+  
+  /* Mejorar espaciado en pantallas pequeñas */
+  @media (max-width: 768px) {
+    .col-md-4, .col-md-8 {
+      min-width: 100%;
+    }
+  }
+  
+  /* Tabla de predicción con mejor espaciado */
+  #prediccionContent .col-md-3 {
+    min-width: 150px;
+    margin-bottom: 15px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Título -->
+<div class="py-3 mb-4">
+  <h4 class="fw-bold mb-0">
+    <a href="{{ url_for('cerdos') }}" class="text-muted">
+      <i class="bx bx-arrow-back"></i>
+    </a>
+    Detalle del Cerdo: {{ cerdo.id_cerdo }}
+  </h4>
+  <p class="text-muted mb-0">Información completa y estadísticas</p>
+</div>
+
+<!-- Información principal -->
+<div class="row">
+  <!-- Datos del cerdo -->
+  <div class="col-md-5 col-lg-4 mb-4">
+    <div class="card">
+      <div class="card-body text-center">
+        <div class="mb-3">
+          <i class="bx bx-heart" style="font-size: 64px; color: #696cff;"></i>
+        </div>
+        <h3 class="mb-1">{{ cerdo.id_cerdo }}</h3>
+        
+        {% if cerdo.estado_salud == 'Saludable' %}
+          <span class="badge bg-success mb-3">
+            <i class="bx bx-check"></i> {{ cerdo.estado_salud }}
+          </span>
+        {% elif cerdo.estado_salud == 'Enfermo' %}
+          <span class="badge bg-danger mb-3">
+            <i class="bx bx-x"></i> {{ cerdo.estado_salud }}
+          </span>
+        {% elif cerdo.estado_salud == 'En tratamiento' %}
+          <span class="badge bg-warning mb-3">
+            <i class="bx bx-first-aid"></i> {{ cerdo.estado_salud }}
+          </span>
+        {% else %}
+          <span class="badge bg-secondary mb-3">{{ cerdo.estado_salud }}</span>
+        {% endif %}
+
+        <hr>
+        
+        <div class="d-flex justify-content-around mt-3">
+          <div>
+            <h4 class="mb-0">{{ cerdo.peso_actual }}</h4>
+            <small class="text-muted">kg</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Acciones -->
+    <div class="card mt-3">
+      <div class="card-body">
+        <h6 class="card-title">Actualizar Peso Manualmente</h6>
+        
+        <!-- Formulario actualizar peso -->
+        <form method="POST" action="{{ url_for('actualizar_peso_cerdo', id_cerdo=cerdo.id_cerdo) }}" class="mb-3">
+          <div class="input-group">
+            <input 
+              type="number" 
+              class="form-control" 
+              name="nuevo_peso" 
+              placeholder="Nuevo peso (kg)" 
+              step="0.1"
+              min="1"
+              required
+            />
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save me-1"></i> Actualizar Peso
+            </button>
+          </div>
+          <small class="text-muted">Peso actual: {{ cerdo.peso_actual }}kg</small>
+        </form>
+        
+        <hr>
+        
+        <h6 class="card-title">Otras Acciones</h6>
+        <div class="d-grid gap-2">
+          <button class="btn btn-success" onclick="predecirPeso()">
+            <i class="bx bx-brain me-1"></i> Predecir Peso Futuro
+          </button>
+          <a href="{{ url_for('cerdos') }}" class="btn btn-label-secondary">
+            <i class="bx bx-arrow-back me-1"></i> Volver a la lista
+          </a>
+        </div>
+      </div>
+    </div>
+
+  <!-- Información detallada -->
+  <div class="col-md-7 col-lg-8 mb-4">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">Información Detallada</h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label text-muted">ID del Cerdo</label>
+            <p class="fw-bold">{{ cerdo.id_cerdo }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label text-muted">Peso Actual</label>
+            <p class="fw-bold">{{ cerdo.peso_actual }} kg</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label text-muted">Estado de Salud</label>
+            <p class="fw-bold">{{ cerdo.estado_salud }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label text-muted">Corral Asignado</label>
+            <p class="fw-bold">Corral {{ cerdo.corral if cerdo.corral else 'A' }}</p>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label text-muted">Fecha de Registro</label>
+            <p class="fw-bold">
+              {{ cerdo.fecha_registro.strftime('%d/%m/%Y %H:%M') if cerdo.fecha_registro else 'N/A' }}
+            </p>
+          </div>
+          <div class="col-md-12 mb-3">
+            <label class="form-label text-muted">Última Actualización</label>
+            <p class="fw-bold">
+              {{ cerdo.ultima_actualizacion.strftime('%d/%m/%Y %H:%M:%S') if cerdo.ultima_actualizacion else 'N/A' }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Predicción ML -->
+    <div class="card mt-3" id="prediccionCard" style="display: none;">
+      <div class="card-header bg-primary">
+        <h5 class="mb-0 text-white">
+          <i class="bx bx-brain"></i> Predicción de Peso con Machine Learning
+        </h5>
+      </div>
+      <div class="card-body">
+        <div id="prediccionContent" class="row text-center">
+          <!-- Se llenará dinámicamente con JavaScript -->
+        </div>
+      </div>
+    </div>
+    <!-- Histórico de Pesos -->
+    {% if historico %}
+    <div class="card mt-3">
+      <div class="card-header">
+        <h5 class="mb-0">
+          <i class="bx bx-history"></i> Histórico de Pesos
+        </h5>
+        <small class="text-muted">Últimos 10 registros de pesaje</small>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead class="table-light">
+              <tr>
+                <th style="min-width: 100px;">Fecha</th>
+                <th style="min-width: 80px;">Peso</th>
+                <th style="min-width: 100px;">Temperatura</th>
+                <th style="min-width: 100px;">Humedad</th>
+                <th style="min-width: 120px;">Condiciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for registro in historico %}
+              <tr>
+                <td style="white-space: nowrap;">{{ registro.fecha_registro.strftime('%d/%m/%Y') }}</td>
+                <td><strong>{{ "%.1f"|format(registro.peso) }} kg</strong></td>
+                <td>
+                  {% if registro.temp_promedio %}
+                    {{ "%.1f"|format(registro.temp_promedio) }}°C
+                  {% else %}
+                    <span class="text-muted">N/A</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if registro.humedad_promedio %}
+                    {{ "%.1f"|format(registro.humedad_promedio) }}%
+                  {% else %}
+                    <span class="text-muted">N/A</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if registro.condiciones_optimas %}
+                    <span class="badge bg-success">
+                      <i class="bx bx-check-circle"></i> Óptimas
+                    </span>
+                  {% else %}
+                    <span class="badge bg-warning">
+                      <i class="bx bx-error-circle"></i> Regulares
+                    </span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="alert alert-info mt-3 mb-0">
+          <small>
+            <i class="bx bx-info-circle"></i> 
+            <strong>Condiciones óptimas:</strong> Temperatura entre 22-25°C y Humedad entre 65-75%. 
+            Estas condiciones favorecen el mejor crecimiento del cerdo.
+          </small>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card mt-3">
+      <div class="card-body text-center py-4">
+        <i class="bx bx-info-circle bx-lg text-muted mb-2"></i>
+        <p class="text-muted">No hay histórico de pesos disponible</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function predecirPeso() {
+    const dias = prompt('¿Para cuántos días quieres predecir el peso?', '7');
+    
+    if (!dias || isNaN(dias) || dias < 1) {
+      alert('Por favor ingresa un número válido de días');
+      return;
+    }
+
+    // Hacer petición al API
+    fetch('/api/predecir-peso', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        cerdo_id: '{{ cerdo.id_cerdo }}',
+        dias_futuros: parseInt(dias)
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      // Mostrar resultados
+      document.getElementById('prediccionCard').style.display = 'block';
+      document.getElementById('prediccionContent').innerHTML = `
+        <div class="col-md-3 col-sm-6 mb-3">
+          <div class="border rounded p-3">
+            <div class="mb-2">
+              <i class="bx bx-calendar bx-lg text-primary"></i>
+            </div>
+            <h6 class="text-muted mb-1">Días Futuros</h6>
+            <h3 class="mb-0">${data.dias_futuros}</h3>
+          </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+          <div class="border rounded p-3">
+            <div class="mb-2">
+              <i class="bx bx-trending-up bx-lg text-success"></i>
+            </div>
+            <h6 class="text-muted mb-1">Peso Estimado</h6>
+            <h3 class="mb-0">${data.peso_estimado} kg</h3>
+          </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+          <div class="border rounded p-3">
+            <div class="mb-2">
+              <i class="bx bx-plus-circle bx-lg text-info"></i>
+            </div>
+            <h6 class="text-muted mb-1">Ganancia</h6>
+            <h3 class="mb-0">+${data.ganancia_estimada} kg</h3>
+          </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+          <div class="border rounded p-3">
+            <div class="mb-2">
+              <i class="bx bx-check-shield bx-lg text-warning"></i>
+            </div>
+            <h6 class="text-muted mb-1">Confianza</h6>
+            <h3 class="mb-0">${(data.confianza * 100).toFixed(0)}%</h3>
+          </div>
+        </div>
+        <div class="col-12">
+          <hr>
+          <div class="alert alert-info mb-0">
+            <strong>Interpretación:</strong> Según el modelo de Machine Learning, el cerdo <strong>{{ cerdo.id_cerdo }}</strong> 
+            alcanzará aproximadamente <strong>${data.peso_estimado} kg</strong> en <strong>${data.dias_futuros} días</strong>, 
+            con una ganancia estimada de <strong>${data.ganancia_estimada} kg</strong>.
+          </div>
+        </div>
+      `;
+      
+      // Scroll suave hacia la predicción
+      document.getElementById('prediccionCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    })
+    .catch(error => {
+      alert('Error al obtener predicción: ' + error);
+    });
+  }
+</script>
+{% endblock %}

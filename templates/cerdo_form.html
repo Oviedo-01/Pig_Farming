@@ -1,0 +1,190 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ accion }} Cerdo - Porcicultura IoT{% endblock %}
+
+{% block content %}
+<!-- Título -->
+<div class="py-3 mb-4">
+  <h4 class="fw-bold mb-0">
+    <a href="{{ url_for('cerdos') }}" class="text-muted">
+      <i class="bx bx-arrow-back"></i>
+    </a>
+    {{ accion }} Cerdo
+  </h4>
+  <p class="text-muted mb-0">Ingresa los datos del cerdo</p>
+</div>
+
+<!-- Formulario -->
+<div class="row">
+  <div class="col-md-8 mx-auto">
+    <div class="card">
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('nuevo_cerdo') }}">
+          
+          <!-- ID del Cerdo -->
+          <div class="mb-3">
+            <label for="id_cerdo" class="form-label">
+              ID del Cerdo <span class="text-danger">*</span>
+            </label>
+            <input 
+              type="text" 
+              class="form-control" 
+              id="id_cerdo" 
+              name="id_cerdo" 
+              placeholder="Ej: C001, C002, CERDO-001"
+              required
+              pattern="[A-Za-z0-9-]+"
+              title="Solo letras, números y guiones"
+            />
+            <div class="form-text">
+              Código único para identificar al cerdo (solo letras, números y guiones)
+            </div>
+          </div>
+
+          <!-- Corral -->
+          <div class="mb-3">
+            <label for="corral" class="form-label">
+              Corral <span class="text-danger">*</span>
+            </label>
+            <select class="form-select" id="corral" name="corral" required>
+              <option value="A">Corral A</option>
+              <option value="B">Corral B</option>
+              <option value="C">Corral C</option>
+            </select>
+            <div class="form-text">
+              Corral donde se ubicará el cerdo
+            </div>
+          </div>
+ 
+          <!-- Peso -->
+          <div class="mb-3">
+            <label for="peso" class="form-label">
+              Peso Actual (kg) <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              <input 
+                type="number" 
+                class="form-control" 
+                id="peso" 
+                name="peso" 
+                placeholder="Ej: 75.5"
+                step="0.1"
+                min="1"
+                max="500"
+                required
+              />
+              <span class="input-group-text">kg</span>
+            </div>
+            <div class="form-text">
+              Peso actual del cerdo en kilogramos
+            </div>
+          </div>
+
+          <!-- Estado de Salud -->
+          <div class="mb-3">
+            <label for="estado_salud" class="form-label">
+              Estado de Salud <span class="text-danger">*</span>
+            </label>
+            <select class="form-select" id="estado_salud" name="estado_salud" required>
+              <option value="Saludable" selected>Saludable</option>
+              <option value="Enfermo">Enfermo</option>
+              <option value="En tratamiento">En tratamiento</option>
+              <option value="Crítico">Crítico</option>
+              <option value="Recuperación">Recuperación</option>
+            </select>
+            <div class="form-text">
+              Estado de salud actual del cerdo
+            </div>
+          </div>
+
+          <!-- Información adicional -->
+          <div class="alert alert-info" role="alert">
+            <div class="d-flex">
+              <div class="me-2">
+                <i class="bx bx-info-circle bx-sm"></i>
+              </div>
+              <div>
+                <strong>Información:</strong> El cerdo será registrado en el sistema y podrás monitorear su progreso desde el dashboard y la sección de predicciones ML.
+              </div>
+            </div>
+          </div>
+
+          <!-- Botones -->
+          <div class="d-flex justify-content-between">
+            <a href="{{ url_for('cerdos') }}" class="btn btn-label-secondary">
+              <i class="bx bx-x me-1"></i> Cancelar
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save me-1"></i> Guardar Cerdo
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Guía rápida -->
+    <div class="card mt-4">
+      <div class="card-header">
+        <h5 class="mb-0">
+          <i class="bx bx-help-circle me-1"></i> Guía Rápida
+        </h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6">
+            <h6>Estados de Salud:</h6>
+            <ul class="mb-0">
+              <li><strong>Saludable:</strong> Cerdo en condiciones óptimas</li>
+              <li><strong>Enfermo:</strong> Presenta síntomas de enfermedad</li>
+              <li><strong>En tratamiento:</strong> Recibiendo atención veterinaria</li>
+            </ul>
+          </div>
+          <div class="col-md-6">
+            <h6>Recomendaciones:</h6>
+            <ul class="mb-0">
+              <li>Usa códigos únicos y fáciles de recordar</li>
+              <li>Registra el peso inicial con precisión</li>
+              <li>Actualiza el estado regularmente</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Validación en tiempo real del ID
+  document.getElementById('id_cerdo').addEventListener('input', function(e) {
+    const value = e.target.value;
+    const pattern = /^[A-Za-z0-9-]+$/;
+    
+    if (!pattern.test(value) && value !== '') {
+      e.target.classList.add('is-invalid');
+    } else {
+      e.target.classList.remove('is-invalid');
+    }
+  });
+
+  // Prevenir envío si hay errores
+  document.querySelector('form').addEventListener('submit', function(e) {
+    const idCerdo = document.getElementById('id_cerdo');
+    const peso = document.getElementById('peso');
+    
+    if (idCerdo.classList.contains('is-invalid')) {
+      e.preventDefault();
+      alert('Por favor corrige el ID del cerdo');
+      return false;
+    }
+    
+    if (peso.value < 1 || peso.value > 500) {
+      e.preventDefault();
+      alert('El peso debe estar entre 1 y 500 kg');
+      return false;
+    }
+  });
+</script>
+{% endblock %}
